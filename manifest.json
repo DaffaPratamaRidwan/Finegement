@@ -1,6 +1,6 @@
 {
-  "name": "Ledger — Personal Finance",
-  "short_name": "Ledger",
+  "name": "Finegement — Your Personal Finance",
+  "short_name": "Currency",
   "description": "Track income, outcome, and balances across your bank accounts.",
   "start_url": "./index.html",
   "scope": "./",

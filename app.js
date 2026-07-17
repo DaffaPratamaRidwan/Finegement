@@ -11,7 +11,7 @@
   var ACCOUNT_COLORS = ["#3ECF8E", "#E8B85C", "#6FA8FF", "#EF6461", "#B490E5", "#5FD3C4"];
   var PIE_COLORS = ["#3ECF8E", "#E8B85C", "#6FA8FF", "#EF6461", "#B490E5", "#5FD3C4", "#F2A65A", "#8A9A91"];
   var MONTH_NAMES = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-  var STORAGE_KEY = "ledger-data-v1";
+  var STORAGE_KEY = "currency-data-v1";
 
   function genId() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 8); }
   function todayISO() { return new Date().toISOString().slice(0, 10); }

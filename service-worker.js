@@ -1,4 +1,4 @@
-var CACHE_NAME = "ledger-cache-v1";
+var CACHE_NAME = "currency-cache-v1";
 var ASSETS = [
   "./",
   "./index.html",
