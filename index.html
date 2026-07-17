@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover" />
+<title>Ledger — Personal Finance</title>
+
+<link rel="manifest" href="manifest.json" />
+<meta name="theme-color" content="#0F1512" />
+<meta name="mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<meta name="apple-mobile-web-app-title" content="Ledger" />
+<link rel="apple-touch-icon" href="icon-180.png" />
+<link rel="icon" href="icon-192.png" />
+
+<style>
+  :root{
+    --bg:#0F1512; --surface:#1A2420; --surface2:#14201B; --border:#263A32; --border2:#2A3D34;
+    --text:#F1F5F0; --muted:#8A9A91; --faint:#6B7A73; --dim:#4A5852;
+    --green:#3ECF8E; --red:#EF6461; --gold:#E8B85C; --blue:#6FA8FF;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+  html,body{margin:0;padding:0;background:var(--bg);height:100%;}
+  body{
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    color:var(--text); display:flex; justify-content:center;
+    padding-top:env(safe-area-inset-top); padding-bottom:env(safe-area-inset-bottom);
+  }
+  .mono{font-family:"SFMono-Regular",Consolas,"Liberation Mono",Menlo,monospace;}
+  #app{width:100%; max-width:480px; min-height:100vh; position:relative; display:flex; flex-direction:column;}
+  .scroll{flex:1; overflow-y:auto; padding:20px 18px 110px;}
+  .screen{display:none;} .screen.active{display:block;}
+  .card{background:var(--surface); border-radius:16px; border:1px solid var(--border);}
+  input,select{background:var(--surface2); border:1px solid var(--border2); color:var(--text);
+    border-radius:10px; padding:11px 12px; font-size:15px; outline:none; width:100%; font-family:inherit;}
+  input:focus,select:focus{border-color:var(--green);}
+  label{color:var(--muted); font-size:12px; margin-bottom:4px; display:block;}
+  button{cursor:pointer; font-family:inherit;}
+  h1,h2,h3,p{margin:0;}
+
+  .topbar{display:flex; justify-content:space-between; align-items:center; margin-bottom:18px;}
+  .greet{color:var(--faint); font-size:13px;}
+  .title{font-size:19px; font-weight:700;}
+  .badge{width:40px;height:40px;border-radius:12px;background:var(--surface);border:1px solid var(--border);
+    display:flex;align-items:center;justify-content:center;font-size:18px;}
+
+  .balance-card{padding:22px 18px; margin-bottom:16px; background:linear-gradient(135deg,#16261F,#1A2420);}
+  .balance-label{color:var(--muted); font-size:12px; letter-spacing:.5px; text-transform:uppercase; margin-bottom:6px;}
+  .balance-val{font-size:27px; font-weight:600; margin-bottom:14px;}
+  .balrow{display:flex; gap:10px;}
+  .balitem{flex:1; display:flex; align-items:center; gap:8px;}
+  .balicon{width:26px;height:26px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:13px;flex-shrink:0;}
+
+  .section-head{display:flex; justify-content:space-between; align-items:center; margin:0 0 10px;}
+  .section-title{font-size:14px; font-weight:600;}
+  .link-btn{background:none; border:none; color:var(--green); font-size:12px; padding:0;}
+
+  .acc-scroll{display:flex; gap:10px; overflow-x:auto; margin-bottom:20px; padding-bottom:4px;}
+  .acc-card{min-width:150px; padding:14px; flex-shrink:0;}
+  .acc-swatch{width:24px;height:4px;border-radius:2px;margin-bottom:10px;}
+  .acc-bank{color:var(--muted); font-size:11px; margin-bottom:2px;}
+  .acc-name{font-size:13px; font-weight:500; margin-bottom:8px;}
+  .acc-bal{font-size:14px; font-weight:600;}
+  .acc-add{min-width:70px; flex-shrink:0; display:flex; align-items:center; justify-content:center;
+    background:var(--surface2); border:1px dashed var(--border2); border-radius:16px; font-size:20px; color:var(--faint);}
+
+  .tx-row{padding:10px 12px; display:flex; align-items:center; gap:10px; margin-bottom:8px;}
+  .tx-icon{width:34px;height:34px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:16px;flex-shrink:0;}
+  .tx-mid{flex:1; min-width:0;}
+  .tx-note{font-size:13px; font-weight:500; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+  .tx-sub{color:var(--faint); font-size:11px; margin-top:2px;}
+  .tx-amt{font-size:13px; font-weight:600; flex-shrink:0;}
+  .empty-note{color:var(--faint); font-size:13px;}
+
+  .seg{display:flex; gap:6px; margin-bottom:14px; background:var(--surface2); border-radius:12px; padding:4px;}
+  .seg button{flex:1; text-align:center; padding:8px 0; font-size:13px; border-radius:10px; color:var(--muted); background:none; border:none;}
+  .seg button.active{background:var(--green); color:var(--bg); font-weight:600;}
+
+  .pernav{display:flex; align-items:center; justify-content:space-between; margin-bottom:16px;}
+  .pernav button{background:var(--surface); border:1px solid var(--border); border-radius:8px; padding:7px 10px; color:var(--muted); font-size:14px;}
+  .pernav .lbl{font-size:14px; font-weight:600;}
+
+  .stat3{display:flex; gap:10px; margin-bottom:18px;}
+  .stat3 .card{flex:1; padding:12px;}
+  .stat3 .l{color:var(--faint); font-size:11px; margin-bottom:4px;}
+  .stat3 .v{font-size:15px; font-weight:600;}
+
+  .chartcard{padding:14px 12px; margin-bottom:18px;}
+  .chartlabel{color:var(--muted); font-size:12px; margin-bottom:10px;}
+  .barchart{display:flex; align-items:flex-end; height:130px; gap:3px; overflow-x:auto;}
+  .bargroup{display:flex; align-items:flex-end; gap:2px; min-width:10px; height:100%;}
+  .bar{width:5px; border-radius:2px 2px 0 0; min-height:2px;}
+
+  .catcard{padding:16px; margin-bottom:20px; display:flex; gap:16px; align-items:center;}
+  .donut{width:100px; height:100px; border-radius:50%; flex-shrink:0; position:relative;}
+  .donut::after{content:"";position:absolute; inset:18px; border-radius:50%; background:var(--surface);}
+  .catlist{flex:1; display:flex; flex-direction:column; gap:7px;}
+  .catrow{display:flex; align-items:center; gap:6px;}
+  .catdot{width:8px;height:8px;border-radius:2px;flex-shrink:0;}
+  .catname{color:var(--muted); font-size:11px; flex:1;}
+  .catval{font-size:11px;}
+
+  .navbar{position:sticky; bottom:0; background:#121915; border-top:1px solid #22302A;
+    display:flex; align-items:center; padding:8px 10px calc(10px + env(safe-area-inset-bottom));}
+  .navbtn{display:flex; flex-direction:column; align-items:center; gap:3px; background:none; border:none;
+    color:var(--faint); font-size:11px; padding:6px 0; flex:1;}
+  .navbtn.active{color:var(--green);}
+  .navicon{font-size:19px; line-height:1;}
+  .fabwrap{flex:1; display:flex; justify-content:center;}
+  .fab{width:50px;height:50px;border-radius:50%;background:var(--green);border:none;
+    display:flex;align-items:center;justify-content:center;margin-top:-26px;font-size:24px; color:var(--bg);
+    box-shadow:0 4px 12px rgba(62,207,142,.4);}
+
+  .overlay{position:fixed; inset:0; background:rgba(0,0,0,.55); display:none; align-items:flex-end;
+    justify-content:center; z-index:50;}
+  .overlay.active{display:flex;}
+  .sheet{background:#16211C; width:100%; max-width:480px; border-radius:22px 22px 0 0; padding:20px 18px calc(24px + env(safe-area-inset-bottom));
+    max-height:82vh; overflow-y:auto; border-top:1px solid var(--border2);}
+  .sheet-head{display:flex; justify-content:space-between; align-items:center; margin-bottom:16px;}
+  .sheet-title{font-size:16px; font-weight:700;}
+  .x-btn{background:none; border:none; color:var(--muted); font-size:20px; line-height:1;}
+  .field{margin-bottom:12px;}
+
+  .typerow{display:flex; gap:8px; margin-bottom:14px;}
+  .typebtn{flex:1; padding:11px; border-radius:12px; border:1px solid var(--border2); background:var(--surface2);
+    color:var(--muted); font-size:14px; font-weight:500;}
+  .typebtn.outcome.active{background:#2A1616; border-color:var(--red); color:var(--red);}
+  .typebtn.income.active{background:#12281F; border-color:var(--green); color:var(--green);}
+
+  .colorrow{display:flex; gap:8px; margin-bottom:20px;}
+  .colordot{width:30px;height:30px;border-radius:50%; border:2px solid transparent;}
+  .colordot.active{border-color:var(--text);}
+
+  .save-btn{width:100%; background:var(--green); border:none; border-radius:12px; padding:14px;
+    color:var(--bg); font-weight:700; font-size:14px;}
+  .save-btn:disabled{opacity:.5;}
+  .warn{color:var(--red); font-size:11px; margin-top:8px; text-align:center;}
+
+  .del-btn{background:none; border:none; padding:4px; color:var(--faint); font-size:15px;}
+  .del-confirm{background:var(--red); border:none; border-radius:8px; padding:5px 9px; color:var(--bg); font-size:11px; font-weight:600;}
+
+  ::-webkit-scrollbar{width:0; height:0;}
+</style>
+</head>
+<body>
+<div id="app">
+
+  <div class="scroll">
+
+    <div id="screen-dashboard" class="screen active"></div>
+    <div id="screen-accounts" class="screen"></div>
+    <div id="screen-stats" class="screen"></div>
+
+  </div>
+
+  <div class="navbar">
+    <button class="navbtn active" id="nav-dashboard" data-action="switch-tab" data-tab="dashboard">
+      <span class="navicon">🏠</span>Home
+    </button>
+    <button class="navbtn" id="nav-accounts" data-action="switch-tab" data-tab="accounts">
+      <span class="navicon">💳</span>Accounts
+    </button>
+    <div class="fabwrap">
+      <button class="fab" data-action="open-tx-modal">+</button>
+    </div>
+    <button class="navbtn" id="nav-stats" data-action="switch-tab" data-tab="stats">
+      <span class="navicon">📊</span>Stats
+    </button>
+    <div style="flex:1"></div>
+  </div>
+
+  <div class="overlay" id="overlay-tx">
+    <div class="sheet">
+      <div class="sheet-head">
+        <p class="sheet-title">Add transaction</p>
+        <button class="x-btn" data-action="close-tx-modal">✕</button>
+      </div>
+
+      <div class="typerow">
+        <button type="button" class="typebtn outcome active" id="btn-type-outcome" data-action="set-tx-type" data-type="outcome">↑ Outcome</button>
+        <button type="button" class="typebtn income" id="btn-type-income" data-action="set-tx-type" data-type="income">↓ Income</button>
+      </div>
+
+      <div class="field">
+        <label>Amount (IDR)</label>
+        <input type="number" id="in-tx-amount" placeholder="50000" min="0" />
+      </div>
+      <div class="field">
+        <label>Account</label>
+        <select id="in-tx-account"></select>
+      </div>
+      <div class="field">
+        <label>Category</label>
+        <select id="in-tx-category"></select>
+      </div>
+      <div class="field">
+        <label>Date</label>
+        <input type="date" id="in-tx-date" />
+      </div>
+      <div class="field">
+        <label>Note (optional)</label>
+        <input type="text" id="in-tx-note" placeholder="e.g. Lunch with team" />
+      </div>
+
+      <button class="save-btn" id="btn-submit-tx" data-action="submit-tx">Save transaction</button>
+      <p class="warn" id="tx-warn" style="display:none;">Add a bank account first.</p>
+    </div>
+  </div>
+
+  <div class="overlay" id="overlay-acc">
+    <div class="sheet">
+      <div class="sheet-head">
+        <p class="sheet-title">Add bank account</p>
+        <button class="x-btn" data-action="close-acc-modal">✕</button>
+      </div>
+
+      <div class="field">
+        <label>Account name</label>
+        <input type="text" id="in-acc-name" placeholder="e.g. Everyday spending" />
+      </div>
+      <div class="field">
+        <label>Bank name</label>
+        <input type="text" id="in-acc-bank" placeholder="e.g. BCA, Mandiri, BRI" />
+      </div>
+      <div class="field">
+        <label>Starting balance (IDR)</label>
+        <input type="number" id="in-acc-balance" placeholder="1000000" min="0" />
+      </div>
+      <div class="field">
+        <label>Color tag</label>
+        <div class="colorrow" id="color-row"></div>
+      </div>
+
+      <button class="save-btn" data-action="submit-acc">Save account</button>
+    </div>
+  </div>
+
+</div>
+
+<script src="app.js"></script>
+<script>
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('service-worker.js').catch(() => {});
+    });
+  }
+</script>
+</body>
+</html>
