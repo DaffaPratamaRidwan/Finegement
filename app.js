@@ -143,7 +143,7 @@
     }).join("") : '<p class="empty-note">No transactions yet. Tap + to add one.</p>';
 
     el.innerHTML =
-      '<div class="topbar"><div><div class="greet">Good day</div><div class="title">Your Currency</div></div>' +
+      '<div class="topbar"><div><div class="greet">Welcome Back</div><div class="title">Your Currency</div></div>' +
       '<div class="badge">🏦</div></div>' +
       '<div class="card balance-card">' +
       '<div class="balance-label">Total balance</div>' +
