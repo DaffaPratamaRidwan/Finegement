@@ -30,16 +30,8 @@
   };
 
   function seed() {
-    accounts = [
-      { id: "acc1", name: "Everyday", bank: "BCA", initialBalance: 4500000, color: "#3ECF8E" },
-      { id: "acc2", name: "Savings", bank: "Mandiri", initialBalance: 12000000, color: "#6FA8FF" }
-    ];
-    transactions = [
-      { id: genId(), accountId: "acc1", type: "income", amount: 8500000, category: "Salary", note: "Monthly salary", date: todayISO() },
-      { id: genId(), accountId: "acc1", type: "outcome", amount: 45000, category: "Food", note: "Lunch", date: todayISO() },
-      { id: genId(), accountId: "acc1", type: "outcome", amount: 120000, category: "Transport", note: "Gas", date: todayISO() },
-      { id: genId(), accountId: "acc2", type: "income", amount: 500000, category: "Investment", note: "Dividend", date: todayISO() }
-    ];
+    accounts = [];
+    transactions = [];
   }
 
   function loadState() {
@@ -58,8 +50,10 @@
 
   function fmtIDR(n) {
     var v = Math.round(n || 0);
-    try { return new Intl.NumberFormat("id-ID", { style: "currency", currency: "IDR", maximumFractionDigits: 0 }).format(v); }
-    catch (e) { return "Rp " + v.toLocaleString(); }
+    var grouped;
+    try { grouped = v.toLocaleString("id-ID"); }
+    catch (e) { grouped = String(v).replace(/\B(?=(\d{3})+(?!\d))/g, "."); }
+    return "IDR " + grouped;
   }
   function fmtShort(n) {
     var v = Math.round(n || 0);
@@ -131,7 +125,7 @@
         '<div class="acc-swatch" style="background:' + acc.color + '"></div>' +
         '<div class="acc-bank">' + esc(acc.bank) + '</div>' +
         '<div class="acc-name">' + esc(acc.name) + '</div>' +
-        '<div class="acc-bal mono">' + fmtShort(getAccountBalance(acc)) + '</div>' +
+        '<div class="acc-bal mono">' + fmtIDR(getAccountBalance(acc)) + '</div>' +
         '</div>';
     }).join("");
 
