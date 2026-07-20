@@ -25,6 +25,7 @@
     refDate: new Date(),
     confirmDelAcc: null,
     confirmDelTx: null,
+    confirmReset: false,
     txType: "outcome",
     accColor: ACCOUNT_COLORS[0]
   };
@@ -66,6 +67,17 @@
     return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
       return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
     });
+  }
+  function onlyDigits(s) { return (s || "").replace(/[^\d]/g, ""); }
+  function formatThousands(s) {
+    var digits = onlyDigits(s);
+    if (!digits) return "";
+    digits = digits.replace(/^0+(?=\d)/, "");
+    return digits.replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+  }
+  function parseFormattedAmount(s) {
+    var digits = onlyDigits(s);
+    return digits ? parseInt(digits, 10) : 0;
   }
 
   function getAccountBalance(acc) {
@@ -143,7 +155,7 @@
     }).join("") : '<p class="empty-note">No transactions yet. Tap + to add one.</p>';
 
     el.innerHTML =
-      '<div class="topbar"><div><div class="greet">Welcome Back</div><div class="title">Your Currency</div></div>' +
+      '<div class="topbar"><div><div class="greet">Good day</div><div class="title">Your Currency</div></div>' +
       '<div class="badge">🏦</div></div>' +
       '<div class="card balance-card">' +
       '<div class="balance-label">Total balance</div>' +
@@ -181,12 +193,26 @@
         '</div>';
     }).join("") : '<p class="empty-note">No accounts yet. Add your first bank account.</p>';
 
+    var resetBlock = "";
+    if (accounts.length > 0 || transactions.length > 0) {
+      resetBlock = ui.confirmReset
+        ? '<div style="display:flex;justify-content:flex-end;align-items:center;gap:8px;margin-bottom:18px;">' +
+          '<span style="color:var(--faint);font-size:11px;">Erase all accounts &amp; transactions?</span>' +
+          '<button class="del-confirm" data-action="reset-data">Confirm</button>' +
+          '<button style="background:none;border:1px solid var(--border2);border-radius:8px;padding:6px 10px;color:var(--muted);font-size:11px;" data-action="cancel-reset">Cancel</button>' +
+          '</div>'
+        : '<div style="display:flex;justify-content:flex-end;margin-bottom:18px;">' +
+          '<button style="background:none;border:none;color:var(--faint);font-size:12px;" data-action="ask-reset">🗑 Reset all data</button>' +
+          '</div>';
+    }
+
     el.innerHTML =
       '<div class="topbar"><div class="title">Accounts</div>' +
       '<button class="save-btn" style="width:auto;padding:8px 12px;font-size:12px;" data-action="open-acc-modal">+ Add</button></div>' +
-      '<div class="card" style="padding:16px 18px;margin-bottom:18px;">' +
+      '<div class="card" style="padding:16px 18px;margin-bottom:12px;">' +
       '<div class="tx-sub" style="margin-bottom:4px;">Combined balance</div>' +
       '<div class="mono" style="font-size:22px;font-weight:600;">' + fmtIDR(totalBalance()) + '</div></div>' +
+      resetBlock +
       rows;
   }
 
@@ -357,7 +383,7 @@
   function closeAccModal() { document.getElementById("overlay-acc").classList.remove("active"); }
 
   function submitTx() {
-    var amount = parseFloat(document.getElementById("in-tx-amount").value);
+    var amount = parseFormattedAmount(document.getElementById("in-tx-amount").value);
     var accountId = document.getElementById("in-tx-account").value;
     var category = document.getElementById("in-tx-category").value;
     var date = document.getElementById("in-tx-date").value || todayISO();
@@ -372,7 +398,7 @@
   function submitAcc() {
     var name = document.getElementById("in-acc-name").value.trim();
     var bank = document.getElementById("in-acc-bank").value.trim() || "Other";
-    var balance = parseFloat(document.getElementById("in-acc-balance").value) || 0;
+    var balance = parseFormattedAmount(document.getElementById("in-acc-balance").value);
     if (!name) return;
     accounts.push({ id: genId(), name: name, bank: bank, initialBalance: balance, color: ui.accColor });
     saveState();
@@ -390,6 +416,14 @@
   function deleteTx(id) {
     transactions = transactions.filter(function (t) { return t.id !== id; });
     ui.confirmDelTx = null;
+    saveState();
+    renderAll();
+  }
+
+  function resetAllData() {
+    accounts = [];
+    transactions = [];
+    ui.confirmReset = false;
     saveState();
     renderAll();
   }
@@ -427,8 +461,19 @@
     else if (action === "delete-acc") deleteAccount(t.getAttribute("data-id"));
     else if (action === "ask-delete-tx") { ui.confirmDelTx = t.getAttribute("data-id"); renderStats(); }
     else if (action === "delete-tx") deleteTx(t.getAttribute("data-id"));
+    else if (action === "ask-reset") { ui.confirmReset = true; renderAccounts(); }
+    else if (action === "cancel-reset") { ui.confirmReset = false; renderAccounts(); }
+    else if (action === "reset-data") resetAllData();
 
     if (t.closest(".overlay") && (e.target === t.closest(".overlay"))) {}
+  });
+
+  document.addEventListener("input", function (e) {
+    if (e.target.id === "in-tx-amount" || e.target.id === "in-acc-balance") {
+      var el = e.target;
+      var formatted = formatThousands(el.value);
+      el.value = formatted;
+    }
   });
 
   document.getElementById("overlay-tx").addEventListener("click", function (e) {
